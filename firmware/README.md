@@ -33,10 +33,16 @@ With `SIMULATE_BOARD 1` it returns pretend readings, and the app shows a **Demo*
 
 Until step 3, a build with `SIMULATE_BOARD 0` reports offline. That is deliberate.
 
-**Decide who controls the temperature.** This firmware passes on a target; it does not switch the valve or
-fan itself. That is right if the DSC-450 stays in place and keeps regulating. If the ESP32 *replaces* the
-DSC-450, and the R15 is only a relay board, you must also add a control loop: a deadband, a minimum
-off time, and a safe state for when the sensor or Wi-Fi fails.
+**The DSC-450 stays in charge.** The ESP32 works alongside it: it reads the state and passes on a new target,
+mode or fan speed, and never switches the valve or fan itself. If the ESP32 fails, the wall thermostat carries
+on. Changes made at the wall show up in the app on the next read.
+
+Two things to settle from the capture before writing `write()`:
+
+- **Does the DSC-450 accept settings over RS-485?** If it only sends commands to the R15 and never listens for
+  a new target, the ESP32 can show the state but not change it by simply joining the bus.
+- **When is the bus free?** Two devices talking at once corrupt each other's messages. Send only in the quiet
+  gap after a complete exchange.
 
 Use a 3.3 V transceiver (such as the MAX3485), and switch off the breaker before opening the fan coil: it
 contains mains voltage.
