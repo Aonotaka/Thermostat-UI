@@ -37,10 +37,18 @@ static void IRAM_ATTR onEdge() {
   edgeCount = edgeCount + 1;
 }
 
+static bool portOpen = false;
+
+static void closePort() {
+  if (portOpen) Serial2.end();  // crashes if the port was never opened
+  portOpen = false;
+}
+
 static void openPort() {
-  Serial2.end();
+  closePort();
   Serial2.setRxBufferSize(2048);
   Serial2.begin(baud, format->config, RS485_RX_PIN, -1, inverted);
+  portOpen = true;
   // end() removes this handler, so it is set again on every restart.
   Serial2.onReceiveError([](hardwareSerial_error_t) { errorCount = errorCount + 1; });
   Serial2.setRxFIFOFull(1);  // hand over each byte at once, to keep the timing
@@ -77,7 +85,7 @@ static float tryPort() {
 }
 
 static bool detect() {
-  Serial2.end();
+  closePort();
   pinMode(RS485_RX_PIN, INPUT_PULLUP);
   Serial.println("# Finding the bus speed. This can take up to a minute...");
   edgeCount = 0;
