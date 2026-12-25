@@ -28,6 +28,8 @@ static bool boardAnswered = false;
 static uint32_t lastAnswerMs = 0;
 static time_t lastAnswerTime = 0;
 static bool unsent = false;  // board.settings has changes the board has not confirmed
+static uint32_t unsentSinceMs = 0;
+static bool unsentFromSchedule = false;
 static uint32_t lastWriteMs = 0;
 
 static Period periods[PERIOD_COUNT] = {
@@ -39,6 +41,13 @@ static Period periods[PERIOD_COUNT] = {
 static String appliedKey;
 
 static bool online() { return boardAnswered && millis() - lastAnswerMs < BOARD_SILENT_MS; }
+
+static void queueWrite(bool fromSchedule) {
+  if (!unsent) unsentFromSchedule = false;
+  unsent = true;
+  unsentSinceMs = millis();
+  unsentFromSchedule = unsentFromSchedule || fromSchedule;
+}
 
 static float clampTarget(float tempC) {
   return constrain(roundf(tempC * 2.0f) / 2.0f, MIN_TARGET_C, MAX_TARGET_C);
@@ -104,7 +113,7 @@ static void runSchedule() {
   appliedKey = active.key.c_str();
   prefs.putString("applied", appliedKey);
   board.settings.targetTempC = active.period->targetTempC;
-  unsent = true;
+  queueWrite(true);
 }
 
 // --------------------------------------------------------------------- API
@@ -189,7 +198,7 @@ static void handleControl() {
   if (!any) return sendError(400, "nothing to change");
   if (!online()) return sendError(503, "fan coil not answering");
   board.settings = next;
-  unsent = true;
+  queueWrite(false);
   sendStatus();
 }
 
@@ -274,8 +283,13 @@ static void talkToBoard() {
   const uint32_t now = millis();
   if (unsent && now - lastWriteMs >= WRITE_GAP_MS) {
     lastWriteMs = now;
-    if (bus.write(board.settings)) unsent = false;
-    else if (!online()) unsent = false;  // give up; the app already shows Offline
+    if (bus.write(board.settings)) {
+      unsent = false;
+    } else if (now - unsentSinceMs >= BOARD_SILENT_MS) {
+      // Give up, so the next read shows what the board is really set to.
+      unsent = false;
+      if (unsentFromSchedule) appliedKey = "";  // the schedule tries again
+    }
   }
   if (lastReadMs != 0 && now - lastReadMs < READ_EVERY_MS) return;
   lastReadMs = now;
