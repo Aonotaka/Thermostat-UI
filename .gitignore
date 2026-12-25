@@ -7,3 +7,4 @@ dist-demo
 firmware/.pio
 firmware/include/config.h
 .DS_Store
+platformio-device-monitor-*.log

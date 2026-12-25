@@ -27,7 +27,7 @@ With `SIMULATE_BOARD 1` it returns pretend readings, and the app shows a **Demo*
 
 ## Connect the fan coil
 
-1. Capture the traffic between the DSC-450 and the R15 board, listening only.
+1. Record the traffic between the DSC-450 and the R15 board with the [capture tool](capture/README.md).
 2. Set the pins and speed in `config.h`. The values there are placeholders, not known-good settings.
 3. Fill in `read()` and `write()` in `src/unilux_bus.cpp`, then set `SIMULATE_BOARD 0`.
 
