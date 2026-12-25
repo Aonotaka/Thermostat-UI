@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-demo
+.mock-state.json
+.env
+.env.local
+firmware/.pio
+firmware/include/config.h
+.DS_Store
