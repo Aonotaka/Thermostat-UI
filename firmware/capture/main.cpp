@@ -40,7 +40,7 @@ static void IRAM_ATTR onEdge() {
 static bool portOpen = false;
 
 static void closePort() {
-  if (portOpen) Serial2.end();  // crashes if the port was never opened
+  if (portOpen) Serial2.end();
   portOpen = false;
 }
 
